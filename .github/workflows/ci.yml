@@ -7,9 +7,13 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # Make all steps run inside python-app/
     defaults:
       run:
         working-directory: python-app
+    # 👇 Ensure imports like `from src.app import add` work
+    env:
+      PYTHONPATH: ${{ github.workspace }}/python-app
 
     steps:
       - name: Checkout code
@@ -25,16 +29,22 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      # 👇 Make src importable
-      - name: Add project to PYTHONPATH
-        run: echo "PYTHONPATH=$PWD" >> $GITHUB_ENV
+      # (Optional) Debug: print paths and try importing
+      - name: Debug import path
+        run: |
+          python - << 'PY'
+          import os, sys
+          print("CWD:", os.getcwd())
+          print("PYTHONPATH:", os.environ.get("PYTHONPATH"))
+          sys.path[:3] = [p for p in sys.path[:3]]
+          print("sys.path[0:5]:", sys.path[:5])
+          import src, src.app
+          print("Imported src and src.app OK")
+          PY
 
-      # 👇 Run pytest as a module and generate coverage XML
       - name: Run tests with coverage
         run: |
-          python -m pytest -q --maxfail=1 --disable-warnings ^
-            --cov=src --cov-report=xml --cov-report=term ^
-            --junitxml=pytest-results.xml
+          python -m pytest -q --maxfail=1 --disable-warnings --cov=src --cov-report=xml --cov-report=term --junitxml=pytest-results.xml
 
       - name: Upload test results
         uses: actions/upload-artifact@v4
