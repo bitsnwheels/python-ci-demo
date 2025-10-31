@@ -25,9 +25,14 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      # NEW: ensure src is on import path
+      - name: Export PYTHONPATH
+        run: echo "PYTHONPATH=$PWD" >> $GITHUB_ENV
+
+      # CHANGED: run as module; generate coverage XML
       - name: Run tests with coverage
         run: |
-          pytest --junitxml=pytest-results.xml
+          python -m pytest -q --cov=src --cov-report=xml --cov-report=term --junitxml=pytest-results.xml
 
       - name: Upload test results
         uses: actions/upload-artifact@v4
